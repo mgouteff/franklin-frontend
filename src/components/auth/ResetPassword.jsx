@@ -6,7 +6,11 @@ import { supabase } from '../../supabaseClient'
  * Reset Password Screen
  * 
  * Allows users to set a new password after clicking the email reset link.
- * Requires an active recovery session from Supabase.
+ * Recovery mode is managed by App.jsx – this component just handles the form.
+ * 
+ * Props:
+ *   isRecoveryMode: boolean - whether we're in an active recovery flow
+ *   onRecoveryComplete: () => void - callback to clear recovery mode after success
  */
 
 const styles = {
@@ -197,7 +201,7 @@ const styles = {
   },
 }
 
-export default function ResetPassword() {
+export default function ResetPassword({ isRecoveryMode, onRecoveryComplete }) {
   const navigate = useNavigate()
   
   const [password, setPassword] = useState('')
@@ -206,63 +210,47 @@ export default function ResetPassword() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [focusedField, setFocusedField] = useState(null)
   const [buttonHovered, setButtonHovered] = useState(false)
-  
-  // Recovery session state
-  const [isValidSession, setIsValidSession] = useState(false)
-  const [isCheckingSession, setIsCheckingSession] = useState(true)
-  const [sessionError, setSessionError] = useState('')
 
-  useEffect(() => {
-    // Listen for PASSWORD_RECOVERY event from Supabase
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        console.log('[ResetPassword] Auth event:', event)
-        
-        if (event === 'PASSWORD_RECOVERY') {
-          console.log('[ResetPassword] Recovery session detected')
-          setIsValidSession(true)
-          setIsCheckingSession(false)
-        } else if (event === 'SIGNED_IN' && session) {
-          // User completed password reset and is now signed in
-          console.log('[ResetPassword] User signed in after reset')
-          navigate('/chat', { replace: true })
-        }
-      }
+  // If not in recovery mode, show error state
+  // This handles: direct navigation, expired links, already used links
+  if (!isRecoveryMode) {
+    return (
+      <div style={styles.pageContainer}>
+        <div style={styles.logoContainer}>
+          <div style={styles.logoIcon}>
+            <span style={styles.logoIconText}>F</span>
+          </div>
+          <span style={styles.logoText}>Franklin</span>
+        </div>
+        <div style={styles.contentWrapper}>
+          <div style={styles.card}>
+            <div style={styles.errorContainer}>
+              <div style={styles.errorIcon}></div>
+              <h1 style={styles.title}>Link Expired</h1>
+              <p style={styles.subtitle}>
+                Invalid or expired reset link. Please request a new one.
+              </p>
+              <div style={styles.linkContainer}>
+                <a
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    navigate('/forgot-password')
+                  }}
+                  style={styles.link}
+                >
+                  Request New Reset Link
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <footer style={styles.footer}>
+          <p style={styles.footerText}>Powered by Dunross AI</p>
+        </footer>
+      </div>
     )
-
-    // Also check if there's already a session (in case event already fired)
-    const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      
-      if (session) {
-        // Check if this is a recovery session by looking at the URL
-        const hashParams = new URLSearchParams(window.location.hash.substring(1))
-        const type = hashParams.get('type')
-        
-        if (type === 'recovery') {
-          console.log('[ResetPassword] Recovery session found in URL')
-          setIsValidSession(true)
-        } else {
-          // Regular session - user might have navigated here directly
-          console.log('[ResetPassword] Regular session, redirecting to chat')
-          navigate('/chat', { replace: true })
-          return
-        }
-      }
-      
-      // Give Supabase a moment to process the URL tokens
-      setTimeout(() => {
-        if (!isValidSession) {
-          setIsCheckingSession(false)
-          setSessionError('Invalid or expired reset link. Please request a new one.')
-        }
-      }, 2000)
-    }
-    
-    checkSession()
-
-    return () => subscription.unsubscribe()
-  }, [navigate, isValidSession])
+  }
 
   const validatePassword = (value) => {
     if (!value) return 'Password is required'
@@ -298,7 +286,10 @@ export default function ResetPassword() {
       }
       
       console.log('[ResetPassword] Password updated successfully')
-      // The onAuthStateChange listener will handle navigation to /chat
+      
+      // Clear recovery mode and navigate to chat
+      onRecoveryComplete()
+      navigate('/chat', { replace: true })
       
     } catch (err) {
       console.error('[ResetPassword] Unexpected error:', err)
@@ -329,67 +320,6 @@ export default function ResetPassword() {
     return style
   }
 
-  // Show loading while checking session
-  if (isCheckingSession) {
-    return (
-      <div style={styles.pageContainer}>
-        <div style={styles.logoContainer}>
-          <div style={styles.logoIcon}>
-            <span style={styles.logoIconText}>F</span>
-          </div>
-          <span style={styles.logoText}>Franklin</span>
-        </div>
-        <div style={styles.contentWrapper}>
-          <div style={styles.card}>
-            <div style={styles.loadingContainer}>
-              <p style={styles.loadingText}>Verifying reset link...</p>
-            </div>
-          </div>
-        </div>
-        <footer style={styles.footer}>
-          <p style={styles.footerText}>Powered by Dunross AI</p>
-        </footer>
-      </div>
-    )
-  }
-
-  // Show error if invalid session
-  if (sessionError) {
-    return (
-      <div style={styles.pageContainer}>
-        <div style={styles.logoContainer}>
-          <div style={styles.logoIcon}>
-            <span style={styles.logoIconText}>F</span>
-          </div>
-          <span style={styles.logoText}>Franklin</span>
-        </div>
-        <div style={styles.contentWrapper}>
-          <div style={styles.card}>
-            <div style={styles.errorContainer}>
-              <div style={styles.errorIcon}></div>
-              <h1 style={styles.title}>Link Expired</h1>
-              <p style={styles.subtitle}>{sessionError}</p>
-              <div style={styles.linkContainer}>
-                <a
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault()
-                    navigate('/forgot-password')
-                  }}
-                  style={styles.link}
-                >
-                  Request New Reset Link
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-        <footer style={styles.footer}>
-          <p style={styles.footerText}>Powered by Dunross AI</p>
-        </footer>
-      </div>
-    )
-  }
 
   return (
     <div style={styles.pageContainer}>
