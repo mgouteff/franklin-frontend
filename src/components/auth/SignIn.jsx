@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { supabase } from '../../supabaseClient';
 
 /**
  * SignIn Component
@@ -333,6 +335,9 @@ export default function SignIn() {
   const [errors, setErrors] = useState({ email: '', password: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   
+  // Navigation
+  const navigate = useNavigate();
+  
   // UI state
   const [focusedField, setFocusedField] = useState(null);
   const [buttonHovered, setButtonHovered] = useState(false);
@@ -403,23 +408,42 @@ export default function SignIn() {
     
     setIsSubmitting(true);
     
-    // TODO: Implement backend authentication logic
-    // Example:
-    // try {
-    //   const response = await authService.signIn({ email, password });
-    //   // Handle successful sign-in (redirect, store token, etc.)
-    // } catch (error) {
-    //   // Handle authentication error
-    //   setErrors({ email: '', password: 'Invalid email or password' });
-    // } finally {
-    //   setIsSubmitting(false);
-    // }
+    // Clear any previous auth errors
+    setErrors({ email: '', password: '' });
     
-    // Simulated delay for demo
-    setTimeout(() => {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: password,
+      });
+      
+      if (error) {
+        // Handle Supabase auth errors
+        if (error.message.includes('Invalid login credentials')) {
+          setErrors({ email: '', password: 'Invalid email or password' });
+        } else if (error.message.includes('Email not confirmed')) {
+          setErrors({ email: 'Please verify your email address', password: '' });
+        } else {
+          // Generic auth error
+          setErrors({ email: '', password: error.message });
+        }
+        return;
+      }
+      
+      // Success - session is now managed by Supabase
+      console.log('[SignIn] Authentication successful');
+      console.log('[SignIn] User ID:', data.user?.id);
+      
+      // Navigate to authenticated view
+      navigate('/chat', { replace: true });
+      
+    } catch (err) {
+      // Network or unexpected errors
+      console.error('[SignIn] Unexpected error:', err);
+      setErrors({ email: '', password: 'Unable to connect. Please try again.' });
+    } finally {
       setIsSubmitting(false);
-      console.log('Sign in attempted with:', { email });
-    }, 1000);
+    }
   };
   
   const handleForgotPassword = () => {
