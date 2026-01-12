@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { supabase } from './supabaseClient'
 import SignIn from './components/auth/SignIn'
+import ForgotPassword from './components/auth/ForgotPassword'
+import ResetPassword from './components/auth/ResetPassword'
 import Chat from './components/chat/Chat'
 
 /**
@@ -60,18 +62,34 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Sign In - redirect to chat if already authenticated */}
         <Route
           path="/"
           element={
             session ? <Navigate to="/chat" replace /> : <SignIn />
           }
         />
+        
+        {/* Forgot Password - always public */}
+        <Route
+          path="/forgot-password"
+          element={<ForgotPassword />}
+        />
+        
+        {/* Reset Password - public, handles its own session validation */}
+        <Route
+          path="/reset-password"
+          element={<ResetPassword />}
+        />
+        
+        {/* Chat - protected, requires authentication */}
         <Route
           path="/chat"
           element={
             session ? <Chat /> : <Navigate to="/" replace />
           }
         />
+        
         {/* Catch-all redirect */}
         <Route
           path="*"

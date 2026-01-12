@@ -446,14 +446,6 @@ export default function SignIn() {
     }
   };
   
-  const handleForgotPassword = () => {
-    // TODO: Implement forgot password navigation/modal
-    // Example:
-    // router.push('/forgot-password');
-    // or
-    // setShowForgotPasswordModal(true);
-    console.log('Forgot password clicked');
-  };
   
   // ----------------------------------------
   // Input style computation
@@ -581,10 +573,10 @@ export default function SignIn() {
           {/* Forgot password link */}
           <div style={styles.linkContainer}>
             <a
-              href="#forgot-password"
+              href="/forgot-password"
               onClick={(e) => {
                 e.preventDefault();
-                handleForgotPassword();
+                navigate('/forgot-password');
               }}
               style={{
                 ...styles.link,
