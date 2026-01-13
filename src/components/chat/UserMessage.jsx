@@ -1,10 +1,13 @@
 import React from 'react'
 
 const styles = {
+  wrapper: {
+    maxWidth: 'calc(100% - 324px)',
+    marginBottom: '24px',
+  },
   container: {
     display: 'flex',
     justifyContent: 'flex-end',
-    marginBottom: '24px',
   },
   bubble: {
     maxWidth: '70%',
@@ -20,8 +23,10 @@ const styles = {
 
 export default function UserMessage({ content }) {
   return (
-    <div style={styles.container}>
-      <div style={styles.bubble}>{content}</div>
+    <div style={styles.wrapper}>
+      <div style={styles.container}>
+        <div style={styles.bubble}>{content}</div>
+      </div>
     </div>
   )
 }
