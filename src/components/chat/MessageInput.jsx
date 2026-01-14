@@ -7,6 +7,11 @@ const styles = {
     backgroundColor: '#FFFFFF',
   },
   inputRow: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 300px',
+    gap: '24px',
+  },
+  inputColumn: {
     display: 'flex',
     gap: '12px',
     alignItems: 'center',
@@ -80,28 +85,31 @@ export default function MessageInput({ onSend }) {
   return (
     <div style={styles.container}>
       <div style={styles.inputRow}>
-        <input
-          type="text"
-          placeholder="Ask a question..."
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          style={{
-            ...styles.input,
-            ...(isFocused ? styles.inputFocused : {}),
-          }}
-        />
-        <button
-          style={getButtonStyle()}
-          onClick={handleSubmit}
-          onMouseEnter={() => setButtonHovered(true)}
-          onMouseLeave={() => setButtonHovered(false)}
-          disabled={!canSend}
-        >
-          Send
-        </button>
+        <div style={styles.inputColumn}>
+          <input
+            type="text"
+            placeholder="Ask a question..."
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={handleKeyDown}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            style={{
+              ...styles.input,
+              ...(isFocused ? styles.inputFocused : {}),
+            }}
+          />
+          <button
+            style={getButtonStyle()}
+            onClick={handleSubmit}
+            onMouseEnter={() => setButtonHovered(true)}
+            onMouseLeave={() => setButtonHovered(false)}
+            disabled={!canSend}
+          >
+            Send
+          </button>
+        </div>
+        <div />
       </div>
     </div>
   )
