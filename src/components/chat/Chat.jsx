@@ -73,6 +73,13 @@ const styles = {
   },
 }
 
+const generateMockResponse = (userQuery) => {
+  return {
+    content: `This is a mock response to your question: "${userQuery}". In a future version, this answer will come from the Franklin backend.`,
+    sources: [],
+  }
+}
+
 export default function Chat() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [messages, setMessages] = useState([])
@@ -94,14 +101,27 @@ export default function Chat() {
       content: text,
     }
 
+    const assistantId = crypto.randomUUID()
     const assistantMessage = {
-      id: crypto.randomUUID(),
+      id: assistantId,
       role: 'assistant',
       content: 'Thinking',
       sources: [],
     }
 
     setMessages((prev) => [...prev, userMessage, assistantMessage])
+
+    setTimeout(() => {
+      const mockResponse = generateMockResponse(text)
+
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === assistantId
+            ? { ...msg, content: mockResponse.content, sources: mockResponse.sources }
+            : msg
+        )
+      )
+    }, 1200)
   }
 
   return (
