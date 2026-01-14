@@ -31,20 +31,51 @@ const styles = {
   sendButton: {
     height: '48px',
     padding: '0 24px',
-    backgroundColor: '#A0C4F1', // Disabled state color
+    backgroundColor: '#3B7DED',
     color: '#FFFFFF',
     fontSize: '14px',
     fontWeight: '500',
     fontFamily: "'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
     border: 'none',
     borderRadius: '8px',
+    cursor: 'pointer',
+    transition: 'background-color 0.2s ease',
+  },
+  sendButtonHover: {
+    backgroundColor: '#2E6AD6',
+  },
+  sendButtonDisabled: {
+    backgroundColor: '#A0C4F1',
     cursor: 'not-allowed',
-    opacity: 0.7,
   },
 }
 
-export default function MessageInput() {
+export default function MessageInput({ onSend }) {
+  const [value, setValue] = useState('')
   const [isFocused, setIsFocused] = useState(false)
+  const [buttonHovered, setButtonHovered] = useState(false)
+
+  const trimmedValue = value.trim()
+  const canSend = trimmedValue.length > 0
+
+  const handleSubmit = () => {
+    if (!canSend) return
+    onSend(trimmedValue)
+    setValue('')
+  }
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      handleSubmit()
+    }
+  }
+
+  const getButtonStyle = () => {
+    if (!canSend) return { ...styles.sendButton, ...styles.sendButtonDisabled }
+    if (buttonHovered) return { ...styles.sendButton, ...styles.sendButtonHover }
+    return styles.sendButton
+  }
 
   return (
     <div style={styles.container}>
@@ -52,15 +83,23 @@ export default function MessageInput() {
         <input
           type="text"
           placeholder="Ask a question..."
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
           style={{
             ...styles.input,
             ...(isFocused ? styles.inputFocused : {}),
           }}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          disabled
         />
-        <button style={styles.sendButton} disabled>
+        <button
+          style={getButtonStyle()}
+          onClick={handleSubmit}
+          onMouseEnter={() => setButtonHovered(true)}
+          onMouseLeave={() => setButtonHovered(false)}
+          disabled={!canSend}
+        >
           Send
         </button>
       </div>

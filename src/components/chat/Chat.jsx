@@ -16,12 +16,69 @@ const styles = {
     flex: 1,
     display: 'flex',
     flexDirection: 'column',
-    minWidth: 0, // Prevents flex item from overflowing
+    minWidth: 0,
+  },
+  chatHeader: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    padding: '12px 24px',
+    borderBottom: '1px solid #E2E8F0',
+  },
+  avatarContainer: {
+    position: 'relative',
+  },
+  avatarButton: {
+    width: '36px',
+    height: '36px',
+    borderRadius: '50%',
+    backgroundColor: '#3B7DED',
+    color: '#FFFFFF',
+    fontSize: '14px',
+    fontWeight: '600',
+    fontFamily: "'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
+    border: 'none',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarButtonHover: {
+    backgroundColor: '#2E6AD6',
+  },
+  dropdownMenu: {
+    position: 'absolute',
+    top: '44px',
+    right: '0',
+    backgroundColor: '#FFFFFF',
+    borderRadius: '8px',
+    border: '1px solid #E2E8F0',
+    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+    minWidth: '150px',
+    zIndex: 100,
+  },
+  dropdownItem: {
+    padding: '10px 16px',
+    fontSize: '14px',
+    color: '#1A1A2E',
+    fontFamily: "'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
+    cursor: 'pointer',
+    transition: 'background-color 0.15s ease',
+  },
+  dropdownItemHover: {
+    backgroundColor: '#F7F8FA',
+  },
+  dropdownItemBorder: {
+    borderBottom: '1px solid #E2E8F0',
   },
 }
 
 export default function Chat() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [messages, setMessages] = useState([])
+  const [avatarMenuOpen, setAvatarMenuOpen] = useState(false)
+  const [avatarHovered, setAvatarHovered] = useState(false)
+  const [hoveredMenuItem, setHoveredMenuItem] = useState(null)
 
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut()
@@ -30,16 +87,73 @@ export default function Chat() {
     }
   }
 
+  const handleSendMessage = (text) => {
+    const userMessage = {
+      id: crypto.randomUUID(),
+      role: 'user',
+      content: text,
+    }
+
+    const assistantMessage = {
+      id: crypto.randomUUID(),
+      role: 'assistant',
+      content: 'Thinking',
+      sources: [],
+    }
+
+    setMessages((prev) => [...prev, userMessage, assistantMessage])
+  }
+
   return (
     <div style={styles.chatPage}>
-      <Sidebar 
+      <Sidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
         onSignOut={handleSignOut}
       />
       <main style={styles.chatMain}>
-        <ChatScrollContainer />
-        <MessageInput />
+        <div style={styles.chatHeader}>
+          <div style={styles.avatarContainer}>
+            <button
+              style={{
+                ...styles.avatarButton,
+                ...(avatarHovered ? styles.avatarButtonHover : {}),
+              }}
+              onClick={() => setAvatarMenuOpen(!avatarMenuOpen)}
+              onMouseEnter={() => setAvatarHovered(true)}
+              onMouseLeave={() => setAvatarHovered(false)}
+            >
+              U
+            </button>
+            {avatarMenuOpen && (
+              <div style={styles.dropdownMenu}>
+                <div
+                  style={{
+                    ...styles.dropdownItem,
+                    ...styles.dropdownItemBorder,
+                    ...(hoveredMenuItem === 'profile' ? styles.dropdownItemHover : {}),
+                  }}
+                  onMouseEnter={() => setHoveredMenuItem('profile')}
+                  onMouseLeave={() => setHoveredMenuItem(null)}
+                >
+                  Profile
+                </div>
+                <div
+                  style={{
+                    ...styles.dropdownItem,
+                    ...(hoveredMenuItem === 'settings' ? styles.dropdownItemHover : {}),
+                  }}
+                  onMouseEnter={() => setHoveredMenuItem('settings')}
+                  onMouseLeave={() => setHoveredMenuItem(null)}
+                >
+                  Settings
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+        <ChatScrollContainer messages={messages} />
+        <MessageInput onSend={handleSendMessage} />
       </main>
     </div>
   )
