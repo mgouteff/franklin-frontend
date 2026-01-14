@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 import { supabase } from '../../supabaseClient'
 import Sidebar from './Sidebar'
 import ChatScrollContainer from './ChatScrollContainer'
@@ -73,19 +73,14 @@ const styles = {
   },
 }
 
-const generateMockResponse = (userQuery) => {
-  return {
-    content: `This is a mock response to your question: "${userQuery}". In a future version, this answer will come from the Franklin backend.`,
-    sources: [],
-  }
-}
-
 export default function Chat() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [messages, setMessages] = useState([])
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false)
   const [avatarHovered, setAvatarHovered] = useState(false)
   const [hoveredMenuItem, setHoveredMenuItem] = useState(null)
+
+  const conversationId = useRef(crypto.randomUUID())
 
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut()
@@ -94,7 +89,7 @@ export default function Chat() {
     }
   }
 
-  const handleSendMessage = (text) => {
+  const handleSendMessage = async (text) => {
     const userMessage = {
       id: crypto.randomUUID(),
       role: 'user',
@@ -109,19 +104,44 @@ export default function Chat() {
       sources: [],
     }
 
-    setMessages((prev) => [...prev, userMessage, assistantMessage])
+    const nextMessages = [...messages, userMessage, assistantMessage]
 
-    setTimeout(() => {
-      const mockResponse = generateMockResponse(text)
+    setMessages(nextMessages)
 
+    const requestBody = {
+      conversation_id: conversationId.current,
+      message_id: assistantId,
+      messages: nextMessages
+        .filter((msg) => msg.content !== 'Thinking')
+        .map((msg) => ({
+          role: msg.role,
+          content: msg.content,
+        })),
+    }
+
+    const { data, error } = await supabase.functions.invoke('query', {
+      body: requestBody,
+    })
+
+    if (error || !data) {
       setMessages((prev) =>
         prev.map((msg) =>
           msg.id === assistantId
-            ? { ...msg, content: mockResponse.content, sources: mockResponse.sources }
+            ? { ...msg, content: 'Unable to get response. Please try again.', sources: [] }
             : msg
         )
       )
-    }, 1200)
+      console.error('[Chat] Edge Function error:', error)
+      return
+    }
+
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === assistantId
+          ? { ...msg, content: data.answer, sources: data.sources }
+          : msg
+      )
+    )
   }
 
   return (
