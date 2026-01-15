@@ -1,9 +1,18 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
+
+// Embedding configuration (must match ingestion pipeline)
+const EMBEDDING_MODEL = 'text-embedding-3-small'
+const EMBEDDING_DIMENSION = 1536
+
+// Retrieval configuration
+const MATCH_THRESHOLD = 0.5
+const MATCH_COUNT = 5
 
 serve(async (req) => {
   // Handle CORS preflight
@@ -52,7 +61,7 @@ serve(async (req) => {
 
     console.log('[query] Extracted user message:', latestUserMessage)
 
-    // Call OpenAI API
+    // Get API keys
     const openaiApiKey = Deno.env.get('OPENAI_API_KEY')
     if (!openaiApiKey) {
       console.error('[query] OpenAI API key not found')
@@ -65,7 +74,127 @@ serve(async (req) => {
       )
     }
 
-    console.log('[query] Calling OpenAI API...')
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    if (!supabaseUrl || !supabaseServiceKey) {
+      console.error('[query] Supabase credentials not found')
+      return new Response(
+        JSON.stringify({ error: 'Supabase credentials not configured' }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    // Initialize Supabase client
+    const supabase = createClient(supabaseUrl, supabaseServiceKey)
+
+    // =========================================================
+    // STEP 1: Generate embedding for user question
+    // =========================================================
+    console.log('[query] Generating embedding for user question...')
+    const embeddingResponse = await fetch('https://api.openai.com/v1/embeddings', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${openaiApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: EMBEDDING_MODEL,
+        input: latestUserMessage,
+      }),
+    })
+
+    if (!embeddingResponse.ok) {
+      const errorText = await embeddingResponse.text()
+      console.error('[query] Embedding API error:', embeddingResponse.status, errorText)
+      return new Response(
+        JSON.stringify({ error: 'Failed to generate question embedding' }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    const embeddingData = await embeddingResponse.json()
+    const queryEmbedding = embeddingData.data?.[0]?.embedding
+
+    if (!queryEmbedding || queryEmbedding.length !== EMBEDDING_DIMENSION) {
+      console.error('[query] Invalid embedding dimension:', queryEmbedding?.length)
+      return new Response(
+        JSON.stringify({ error: 'Invalid embedding generated' }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    console.log('[query] Embedding generated successfully')
+
+    // =========================================================
+    // STEP 2: Retrieve relevant chunks via RPC
+    // =========================================================
+    console.log('[query] Calling match_knowledge_base RPC...')
+    const { data: chunks, error: rpcError } = await supabase.rpc('match_knowledge_base', {
+      query_embedding: queryEmbedding,
+      match_threshold: MATCH_THRESHOLD,
+      match_count: MATCH_COUNT,
+    })
+
+    if (rpcError) {
+      console.error('[query] RPC error:', rpcError)
+      return new Response(
+        JSON.stringify({ error: 'Failed to retrieve relevant documents' }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    console.log('[query] Retrieved chunks:', chunks?.length ?? 0)
+
+    // =========================================================
+    // STEP 3: Build context from retrieved chunks
+    // =========================================================
+    let context = ''
+    const sources = []
+
+    if (chunks && chunks.length > 0) {
+      for (const chunk of chunks) {
+        // Build context string for LLM
+        context += `---\n`
+        context += `Source: ${chunk.filename}\n`
+        context += `Section: ${chunk.title || 'Untitled'}\n`
+        context += `Content: ${chunk.content}\n\n`
+
+        // Build sources array for frontend
+        sources.push({
+          id: chunk.id,
+          docName: chunk.filename,
+          chunkTitle: chunk.title || 'Untitled Section',
+          chunkText: chunk.content,
+        })
+      }
+    }
+
+    console.log('[query] Context built, sources count:', sources.length)
+
+    // =========================================================
+    // STEP 4: Call OpenAI with context
+    // =========================================================
+    console.log('[query] Calling OpenAI API with context...')
+
+    const systemPrompt = context
+      ? `You are a helpful assistant that answers questions based on the provided context. Use the information from the sources to answer accurately. If the context doesn't contain relevant information, say so.
+
+Context from knowledge base:
+${context}`
+      : `You are a helpful assistant. Answer the user's question to the best of your ability.`
+
     const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -76,9 +205,13 @@ serve(async (req) => {
         model: 'gpt-3.5-turbo',
         messages: [
           {
+            role: 'system',
+            content: systemPrompt,
+          },
+          {
             role: 'user',
-            content: latestUserMessage
-          }
+            content: latestUserMessage,
+          },
         ],
         max_tokens: 1000,
         temperature: 0.7,
@@ -102,13 +235,15 @@ serve(async (req) => {
 
     const aiAnswer = openaiData.choices?.[0]?.message?.content || 'No response generated'
 
-    // Build response with AI answer
+    // =========================================================
+    // STEP 5: Return response with answer and sources
+    // =========================================================
     const response = {
       answer: aiAnswer,
-      sources: [],
+      sources: sources,
     }
 
-    console.log('[query] Returning response:', JSON.stringify(response))
+    console.log('[query] Returning response with', sources.length, 'sources')
 
     return new Response(JSON.stringify(response), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
