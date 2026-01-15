@@ -110,13 +110,9 @@ serve(async (req) => {
 
     console.log('[query] Returning response:', JSON.stringify(response))
 
-    return new Response(
-      JSON.stringify(response),
-      {
-        status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
-    )
+    return new Response(JSON.stringify(response), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
 
   } catch (err) {
     console.error('[query] Unexpected error:', err)
