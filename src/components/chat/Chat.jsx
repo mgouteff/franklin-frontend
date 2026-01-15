@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react'
 import { supabase } from '../../supabaseClient'
+import { sendQuery } from '../../services/queryService'
 import Sidebar from './Sidebar'
 import ChatScrollContainer from './ChatScrollContainer'
 import MessageInput from './MessageInput'
@@ -104,44 +105,25 @@ export default function Chat() {
       sources: [],
     }
 
-    const nextMessages = [...messages, userMessage, assistantMessage]
+    setMessages((prev) => [...prev, userMessage, assistantMessage])
 
-    setMessages(nextMessages)
-
-    const requestBody = {
-      conversation_id: conversationId.current,
-      message_id: assistantId,
-      messages: nextMessages
-        .filter((msg) => msg.content !== 'Thinking')
-        .map((msg) => ({
-          role: msg.role,
-          content: msg.content,
-        })),
-    }
-
-    const { data, error } = await supabase.functions.invoke('query', {
-      body: requestBody,
-    })
-
-    if (error || !data) {
-      setMessages((prev) =>
-        prev.map((msg) =>
-          msg.id === assistantId
-            ? { ...msg, content: 'Unable to get response. Please try again.', sources: [] }
-            : msg
-        )
-      )
-      console.error('[Chat] Edge Function error:', error)
-      return
-    }
+    const response = await sendQuery(text)
 
     setMessages((prev) =>
       prev.map((msg) =>
         msg.id === assistantId
-          ? { ...msg, content: data.answer, sources: data.sources }
+          ? {
+              ...msg,
+              content: response.message || 'Unable to get response. Please try again.',
+              sources: response.sources || [],
+            }
           : msg
       )
     )
+
+    if (response.status !== 'success') {
+      console.warn('[Chat] Response status:', response.status, response)
+    }
   }
 
   return (
