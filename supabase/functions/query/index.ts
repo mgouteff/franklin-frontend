@@ -52,9 +52,59 @@ serve(async (req) => {
 
     console.log('[query] Extracted user message:', latestUserMessage)
 
-    // Build deterministic placeholder response
+    // Call OpenAI API
+    const openaiApiKey = Deno.env.get('OPENAI_API_KEY')
+    if (!openaiApiKey) {
+      console.error('[query] OpenAI API key not found')
+      return new Response(
+        JSON.stringify({ error: 'OpenAI API key not configured' }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    console.log('[query] Calling OpenAI API...')
+    const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${openaiApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'gpt-3.5-turbo',
+        messages: [
+          {
+            role: 'user',
+            content: latestUserMessage
+          }
+        ],
+        max_tokens: 1000,
+        temperature: 0.7,
+      }),
+    })
+
+    if (!openaiResponse.ok) {
+      const errorText = await openaiResponse.text()
+      console.error('[query] OpenAI API error:', openaiResponse.status, errorText)
+      return new Response(
+        JSON.stringify({ error: 'Failed to get response from AI service' }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    const openaiData = await openaiResponse.json()
+    console.log('[query] OpenAI response received')
+
+    const aiAnswer = openaiData.choices?.[0]?.message?.content || 'No response generated'
+
+    // Build response with AI answer
     const response = {
-      answer: `You asked: "${latestUserMessage}". This is a placeholder response. Backend intelligence will be added in later steps.`,
+      answer: aiAnswer,
       sources: [],
     }
 
