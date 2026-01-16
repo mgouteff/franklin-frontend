@@ -14,17 +14,18 @@ const styles = {
   list: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
+    gap: '10px',
+    marginLeft: '16px',
   },
   option: {
     display: 'inline-block',
     fontSize: '14px',
     fontFamily: "'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
-    color: '#374151',
+    color: '#6B7280',
     backgroundColor: 'transparent',
     border: '1px solid #D1D5DB',
     borderRadius: '9999px',
-    padding: '8px 16px',
+    padding: '6px 14px',
     cursor: 'pointer',
     textAlign: 'left',
     textDecoration: 'none',
@@ -32,12 +33,12 @@ const styles = {
     width: 'fit-content',
   },
   optionHover: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F9FAFB',
     borderColor: '#9CA3AF',
-    color: '#111827',
+    color: '#374151',
   },
   optionDisabled: {
-    color: '#9CA3AF',
+    color: '#D1D5DB',
     borderColor: '#E5E7EB',
     cursor: 'default',
     backgroundColor: 'transparent',
@@ -46,7 +47,7 @@ const styles = {
 
 /**
  * Renders document selection options as outlined pill-style selectable items.
- * 
+ *
  * Props:
  *   - prompt: Localized prompt text to display above options (required)
  *   - options: Array of { filename }
