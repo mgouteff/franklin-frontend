@@ -8,39 +8,47 @@ const styles = {
   prompt: {
     fontSize: '14px',
     color: '#4A5568',
-    marginBottom: '8px',
+    marginBottom: '10px',
     fontFamily: "'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
   },
   list: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '6px',
+    gap: '8px',
   },
   option: {
+    display: 'inline-block',
     fontSize: '14px',
     fontFamily: "'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
-    color: '#3B7DED',
+    color: '#374151',
+    backgroundColor: 'transparent',
+    border: '1px solid #D1D5DB',
+    borderRadius: '9999px',
+    padding: '8px 16px',
     cursor: 'pointer',
-    background: 'none',
-    border: 'none',
-    padding: 0,
     textAlign: 'left',
     textDecoration: 'none',
+    transition: 'all 0.15s ease',
+    width: 'fit-content',
   },
   optionHover: {
-    textDecoration: 'underline',
+    backgroundColor: '#F3F4F6',
+    borderColor: '#9CA3AF',
+    color: '#111827',
   },
   optionDisabled: {
-    color: '#A0AEC0',
+    color: '#9CA3AF',
+    borderColor: '#E5E7EB',
     cursor: 'default',
+    backgroundColor: 'transparent',
   },
 };
 
 /**
- * Renders document selection options as clickable link-style text.
+ * Renders document selection options as outlined pill-style selectable items.
  * 
  * Props:
- *   - prompt: Localised prompt text to display above options (required)
+ *   - prompt: Localized prompt text to display above options (required)
  *   - options: Array of { filename }
  *   - onSelect: Callback when user selects an option
  *   - disabled: Whether selection is disabled
