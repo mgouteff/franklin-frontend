@@ -119,6 +119,8 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         console.log('[App] Auth event:', event)
+        console.log('[App] Full session object:', session)
+        console.log('[App] User metadata:', session?.user?.user_metadata)
         
         if (event === 'PASSWORD_RECOVERY') {
           console.log('[App] Password recovery mode activated')
