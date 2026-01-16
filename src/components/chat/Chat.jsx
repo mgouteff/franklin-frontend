@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react'
 import { supabase } from '../../supabaseClient'
 import { sendQuery } from '../../services/queryService'
+import { generateSelectionAcknowledgment } from '../../utils/documentDisplay'
 import Sidebar from './Sidebar'
 import ChatScrollContainer from './ChatScrollContainer'
 import MessageInput from './MessageInput'
@@ -80,6 +81,7 @@ export default function Chat() {
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false)
   const [avatarHovered, setAvatarHovered] = useState(false)
   const [hoveredMenuItem, setHoveredMenuItem] = useState(null)
+  const [isLoading, setIsLoading] = useState(false)
 
   const conversationId = useRef(crypto.randomUUID())
 
@@ -90,7 +92,8 @@ export default function Chat() {
     }
   }
 
-  const handleSendMessage = async (text) => {
+  // Main query handler
+  const handleSendMessage = async (text, options = {}) => {
     const userMessage = {
       id: crypto.randomUUID(),
       role: 'user',
@@ -101,17 +104,103 @@ export default function Chat() {
     const assistantMessage = {
       id: assistantId,
       role: 'assistant',
-      content: 'Thinking',
+      content: 'Thinking...',
       sources: [],
+      clarification: null,
     }
 
     setMessages((prev) => [...prev, userMessage, assistantMessage])
+    setIsLoading(true)
 
-    const response = await sendQuery(text)
+    const response = await sendQuery(text, options)
 
+    setIsLoading(false)
+
+    // Handle clarification response
+    if (response.status === 'clarify' && response.clarification?.type === 'document_selection') {
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === assistantId
+            ? {
+                ...msg,
+                content: response.message,
+                clarification: response.clarification,
+                selectionMade: false,
+              }
+            : msg
+        )
+      )
+      return
+    }
+
+    // Handle success or error
     setMessages((prev) =>
       prev.map((msg) =>
         msg.id === assistantId
+          ? {
+              ...msg,
+              content: response.message || 'Unable to get response. Please try again.',
+              sources: response.sources || [],
+              clarification: null,
+            }
+          : msg
+      )
+    )
+
+    if (response.status !== 'success') {
+      console.warn('[Chat] Response status:', response.status, response)
+    }
+  }
+
+  // Handler for document selection from clarification UI
+  const handleDocumentSelect = async (clarificationMessageId, selectedOption, originalQuestion) => {
+    // Mark the clarification message as "selection made" to disable buttons
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === clarificationMessageId
+          ? { ...msg, selectionMade: true }
+          : msg
+      )
+    )
+
+    // Generate acknowledgment message
+    const acknowledgment = generateSelectionAcknowledgment(selectedOption.filename)
+
+    // Add acknowledgment as a new assistant message
+    const ackMessageId = crypto.randomUUID()
+    const ackMessage = {
+      id: ackMessageId,
+      role: 'assistant',
+      content: acknowledgment,
+      sources: [],
+      clarification: null,
+      isAcknowledgment: true,
+    }
+
+    // Add "Thinking..." placeholder for the actual answer
+    const answerMessageId = crypto.randomUUID()
+    const answerPlaceholder = {
+      id: answerMessageId,
+      role: 'assistant',
+      content: 'Thinking...',
+      sources: [],
+      clarification: null,
+    }
+
+    setMessages((prev) => [...prev, ackMessage, answerPlaceholder])
+    setIsLoading(true)
+
+    // Re-submit query with explicit document selection
+    const response = await sendQuery(originalQuestion, {
+      filename: selectedOption.filename,
+    })
+
+    setIsLoading(false)
+
+    // Update the answer placeholder with the actual response
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === answerMessageId
           ? {
               ...msg,
               content: response.message || 'Unable to get response. Please try again.',
@@ -122,7 +211,7 @@ export default function Chat() {
     )
 
     if (response.status !== 'success') {
-      console.warn('[Chat] Response status:', response.status, response)
+      console.warn('[Chat] Response status after document selection:', response.status, response)
     }
   }
 
@@ -174,8 +263,12 @@ export default function Chat() {
             )}
           </div>
         </div>
-        <ChatScrollContainer messages={messages} />
-        <MessageInput onSend={handleSendMessage} />
+        <ChatScrollContainer
+          messages={messages}
+          onDocumentSelect={handleDocumentSelect}
+          isLoading={isLoading}
+        />
+        <MessageInput onSend={handleSendMessage} disabled={isLoading} />
       </main>
     </div>
   )

@@ -1,6 +1,7 @@
 import React from 'react'
 import UserMessage from './UserMessage'
 import AssistantMessageRow from './AssistantMessageRow'
+import DocumentSelectionOptions from './DocumentSelectionOptions'
 
 const styles = {
   container: {
@@ -10,18 +11,30 @@ const styles = {
   },
 }
 
-export default function ChatScrollContainer({ messages }) {
+export default function ChatScrollContainer({ messages, onDocumentSelect, isLoading }) {
   return (
     <div style={styles.container}>
       {messages.map((msg) =>
         msg.role === 'user' ? (
           <UserMessage key={msg.id} content={msg.content} />
         ) : (
-          <AssistantMessageRow
-            key={msg.id}
-            content={msg.content}
-            sources={msg.sources}
-          />
+          <div key={msg.id}>
+            <AssistantMessageRow
+              content={msg.content}
+              sources={msg.sources}
+            />
+            {msg.clarification && msg.clarification.type === 'document_selection' && (
+              <DocumentSelectionOptions
+                options={msg.clarification.options}
+                onSelect={(option) => onDocumentSelect(
+                  msg.id,
+                  option,
+                  msg.clarification.original_question
+                )}
+                disabled={msg.selectionMade || isLoading}
+              />
+            )}
+          </div>
         )
       )}
     </div>

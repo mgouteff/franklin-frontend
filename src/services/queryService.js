@@ -30,6 +30,7 @@ export async function sendQuery(question, options = {}) {
   if (options.orgId) requestBody.org_id = options.orgId;
   if (options.teamId) requestBody.team_id = options.teamId;
   if (options.topK) requestBody.top_k = options.topK;
+  if (options.filename) requestBody.filename = options.filename;
 
   try {
     const controller = new AbortController();
@@ -55,8 +56,7 @@ export async function sendQuery(question, options = {}) {
       };
     }
 
-    const data = await response.json();
-    return data;
+    return await response.json();
 
   } catch (error) {
     if (error.name === 'AbortError') {

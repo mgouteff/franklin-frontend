@@ -55,13 +55,13 @@ const styles = {
   },
 }
 
-export default function MessageInput({ onSend }) {
+export default function MessageInput({ onSend, disabled }) {
   const [value, setValue] = useState('')
   const [isFocused, setIsFocused] = useState(false)
   const [buttonHovered, setButtonHovered] = useState(false)
 
   const trimmedValue = value.trim()
-  const canSend = trimmedValue.length > 0
+  const canSend = trimmedValue.length > 0 && !disabled
 
   const handleSubmit = () => {
     if (!canSend) return
@@ -94,6 +94,7 @@ export default function MessageInput({ onSend }) {
             onKeyDown={handleKeyDown}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
+            disabled={disabled}
             style={{
               ...styles.input,
               ...(isFocused ? styles.inputFocused : {}),
