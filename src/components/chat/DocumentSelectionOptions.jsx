@@ -3,39 +3,49 @@ import React, { useState } from 'react';
 
 const styles = {
   container: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
     marginTop: '12px',
   },
-  button: {
-    padding: '10px 16px',
-    backgroundColor: '#F7F8FA',
-    border: '1px solid #E2E8F0',
-    borderRadius: '8px',
-    cursor: 'pointer',
-    textAlign: 'left',
+  prompt: {
+    fontSize: '14px',
+    color: '#4A5568',
+    marginBottom: '8px',
+    fontFamily: "'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
+  },
+  list: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6px',
+  },
+  option: {
     fontSize: '14px',
     fontFamily: "'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
-    color: '#1A1A2E',
-    transition: 'all 0.15s ease',
+    color: '#3B7DED',
+    cursor: 'pointer',
+    background: 'none',
+    border: 'none',
+    padding: 0,
+    textAlign: 'left',
+    textDecoration: 'none',
   },
-  buttonHover: {
-    backgroundColor: '#EDF2F7',
-    borderColor: '#CBD5E0',
+  optionHover: {
+    textDecoration: 'underline',
   },
-  buttonDisabled: {
-    opacity: 0.6,
-    cursor: 'not-allowed',
-  },
-  documentType: {
-    fontSize: '12px',
-    color: '#718096',
-    marginTop: '2px',
+  optionDisabled: {
+    color: '#A0AEC0',
+    cursor: 'default',
   },
 };
 
-export default function DocumentSelectionOptions({ options, onSelect, disabled }) {
+/**
+ * Renders document selection options as clickable link-style text.
+ * 
+ * Props:
+ *   - prompt: Localised prompt text to display above options (required)
+ *   - options: Array of { filename }
+ *   - onSelect: Callback when user selects an option
+ *   - disabled: Whether selection is disabled
+ */
+export default function DocumentSelectionOptions({ prompt, options, onSelect, disabled }) {
   const [hoveredIndex, setHoveredIndex] = useState(null);
 
   if (!options || options.length === 0) {
@@ -44,27 +54,36 @@ export default function DocumentSelectionOptions({ options, onSelect, disabled }
 
   return (
     <div style={styles.container}>
-      {options.map((option, index) => (
-        <button
-          key={option.filename}
-          style={{
-            ...styles.button,
-            ...(hoveredIndex === index && !disabled ? styles.buttonHover : {}),
-            ...(disabled ? styles.buttonDisabled : {}),
-          }}
-          onClick={() => !disabled && onSelect(option)}
-          onMouseEnter={() => setHoveredIndex(index)}
-          onMouseLeave={() => setHoveredIndex(null)}
-          disabled={disabled}
-        >
-          <div>{option.display_name}</div>
-          {option.document_type && (
-            <div style={styles.documentType}>
-              {option.document_type}
-            </div>
-          )}
-        </button>
-      ))}
+      {prompt && (
+        <div style={styles.prompt}>
+          {prompt}
+        </div>
+      )}
+      <div style={styles.list}>
+        {options.map((option, index) => (
+          <span
+            key={option.filename}
+            role="button"
+            tabIndex={disabled ? -1 : 0}
+            style={{
+              ...styles.option,
+              ...(hoveredIndex === index && !disabled ? styles.optionHover : {}),
+              ...(disabled ? styles.optionDisabled : {}),
+            }}
+            onClick={() => !disabled && onSelect(option)}
+            onKeyDown={(e) => {
+              if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                onSelect(option);
+              }
+            }}
+            onMouseEnter={() => setHoveredIndex(index)}
+            onMouseLeave={() => setHoveredIndex(null)}
+          >
+            {option.filename}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

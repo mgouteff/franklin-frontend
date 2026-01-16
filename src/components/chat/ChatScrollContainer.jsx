@@ -25,6 +25,7 @@ export default function ChatScrollContainer({ messages, onDocumentSelect, isLoad
             />
             {msg.clarification && msg.clarification.type === 'document_selection' && (
               <DocumentSelectionOptions
+                prompt={msg.clarification.prompt}
                 options={msg.clarification.options}
                 onSelect={(option) => onDocumentSelect(
                   msg.id,
