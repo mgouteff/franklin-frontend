@@ -142,6 +142,8 @@ export default function Chat() {
               content: response.message || 'Unable to get response. Please try again.',
               sources: response.sources || [],
               clarification: null,
+              ux: response.ux || null,
+              pipeline: response.pipeline || null,
             }
           : msg
       )
@@ -205,6 +207,8 @@ export default function Chat() {
               ...msg,
               content: response.message || 'Unable to get response. Please try again.',
               sources: response.sources || [],
+              ux: response.ux || null,
+              pipeline: response.pipeline || null,
             }
           : msg
       )

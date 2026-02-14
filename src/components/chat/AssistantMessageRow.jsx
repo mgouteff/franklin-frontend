@@ -1,6 +1,7 @@
 import React from 'react'
 import AssistantAnswer from './AssistantAnswer'
 import AssistantSources from './AssistantSources'
+import LdoAnswer from './LdoAnswer'
 
 const styles = {
   row: {
@@ -12,10 +13,16 @@ const styles = {
   },
 }
 
-export default function AssistantMessageRow({ content, sources }) {
+export default function AssistantMessageRow({ content, sources, ux, pipeline }) {
+  const isLdoResponse = !!ux
+
   return (
     <div style={styles.row}>
-      <AssistantAnswer content={content} />
+      {isLdoResponse ? (
+        <LdoAnswer ux={ux} />
+      ) : (
+        <AssistantAnswer content={content} />
+      )}
       <AssistantSources sources={sources} />
     </div>
   )
