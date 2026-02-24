@@ -23,7 +23,6 @@ export default function ChatScrollContainer({ messages, onDocumentSelect, isLoad
               content={msg.content}
               sources={msg.sources}
               ux={msg.ux}
-              pipeline={msg.pipeline}
             />
             {msg.clarification && msg.clarification.type === 'document_selection' && (
               <DocumentSelectionOptions

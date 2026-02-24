@@ -13,8 +13,8 @@ const styles = {
   },
 }
 
-export default function AssistantMessageRow({ content, sources, ux, pipeline }) {
-  const isLdoResponse = !!ux
+export default function AssistantMessageRow({ content, sources, ux }) {
+  const isLdoResponse = ux && ux.direct_answer
 
   return (
     <div style={styles.row}>
